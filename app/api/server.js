@@ -2,6 +2,7 @@ import express from "express";
 import "dotenv/config";
 import mongoose from "mongoose";
 import session from "express-session";
+import MongoStore from "connect-mongo";
 import morgan from "morgan";
 import bcrypt from "bcrypt";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -33,6 +34,12 @@ app.use(
     secret: process.env.SESSION_SECRET || "default-secret",
     resave: false,
     saveUninitialized: false,
+    store: MongoStore.create({
+      mongoUrl: process.env.MONGO_URI,
+      dbName: "sbv001_db",
+      collectionName: "sessions",
+      ttl: 24 * 60 * 60, // 1 day in seconds
+    }),
     cookie: {
       secure: IS_PRODUCTION,
       httpOnly: true,
@@ -40,6 +47,7 @@ app.use(
     },
   }),
 );
+app.set("trust proxy", 1); // Trust first proxy for secure cookies in production
 
 app.use(morgan("dev"));
 
