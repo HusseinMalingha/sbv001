@@ -17,14 +17,13 @@ export default async function Page() {
   const data = await res.json();
 
   // 3. Handle route protection directly on the server
-  if (!data.authenticated) {
-    redirect("/login");
-  }
+  // if (!data.authenticated) {
+  //   redirect("/login");
+  // }
 
   return (
     <main>
       <h1>{data.message}</h1>
-      <p>Logged in as: {data.user.email}</p>
     </main>
   );
 }
