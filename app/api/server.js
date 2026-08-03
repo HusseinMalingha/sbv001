@@ -1,6 +1,7 @@
 import express from "express";
 import "dotenv/config";
 import mongoose from "mongoose";
+import cors from "cors";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import morgan from "morgan";
@@ -29,6 +30,7 @@ const prisma = new PrismaClient({
 // 2. MIDDLEWARE CONFIGURATION
 // ==========================================
 app.use(express.json());
+app.cors(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "default-secret",
@@ -183,7 +185,7 @@ router.get("/api/v1/profile", ensureAuthenticated, (req, res) => {
   res.json({ user: safeUser });
 });
 
-router.get("/api/v1/dashboard", ensureAuthenticated, (req, res) => {
+router.get("/api/v1/dashboard", (req, res) => {
   res.json({ message: `Welcome to your space, user #${req.user.id}!` });
 });
 
