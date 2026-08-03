@@ -30,7 +30,7 @@ const prisma = new PrismaClient({
 // 2. MIDDLEWARE CONFIGURATION
 // ==========================================
 app.use(express.json());
-app.cors(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "default-secret",
@@ -186,7 +186,7 @@ router.get("/api/v1/profile", ensureAuthenticated, (req, res) => {
 });
 
 router.get("/api/v1/dashboard", (req, res) => {
-  res.json({ message: `Welcome to your space, user #${req.user.id}!` });
+  res.json({ message: `Welcome to your space, user` });
 });
 
 app.use(router);
