@@ -6,11 +6,14 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import morgan from "morgan";
 import bcrypt from "bcrypt";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/index.js";
+import { prisma } from "./db/index.js";
 import passport from "passport";
 import { initializePassport } from "./passportConfig.js";
 import { Log } from "./models/Logs.js";
+
+import { ensureAuthenticated } from "./middleware/auth.js";
+import authRoutes from "./routes/authRoutes.js";
+import postRoutes from "./routes/postRoutes.js";
 
 const app = express();
 const router = express.Router();
@@ -18,16 +21,7 @@ const PORT = process.env.PORT || 5001;
 const IS_PRODUCTION = process.env.NODE_ENV === "production";
 
 // ==========================================
-// 1. DATABASE SETUP (Prisma v7 + Postgres)
-// ==========================================
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({
-  adapter,
-  log: ["query", "info", "warn", "error"],
-});
-
-// ==========================================
-// 2. MIDDLEWARE CONFIGURATION
+// 1. MIDDLEWARE CONFIGURATION
 // ==========================================
 app.use(express.json());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
@@ -58,18 +52,8 @@ initializePassport();
 app.use(passport.initialize());
 app.use(passport.session());
 
-// Authentication Guard Middleware
-function ensureAuthenticated(req, res, next) {
-  if (req.isAuthenticated()) {
-    return next();
-  }
-  return res
-    .status(401)
-    .json({ message: "Unauthorized. Please log in first." });
-}
-
 // ==========================================
-// 3. API ROUTES
+// 2. API ROUTES
 // ==========================================
 
 app.get("/api/v1/health", async (req, res) => {
@@ -87,109 +71,12 @@ app.get("/api/v1/health", async (req, res) => {
   }
 });
 
-// Register route
-router.post("/api/v1/register", async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required" });
-    }
-
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-    if (existingUser) {
-      return res
-        .status(400)
-        .json({ message: "User with this email already exists" });
-    }
-
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    const newUser = await prisma.user.create({
-      data: { email, password: hashedPassword },
-    });
-
-    // Security Optimization: Exclude password from HTTP response
-    const { password: _, ...safeUser } = newUser;
-
-    return res
-      .status(201)
-      .json({ message: "User registered successfully", user: safeUser });
-  } catch (error) {
-    console.error("❌ Registration error:", error);
-    return res.status(500).json({ message: "Internal server error" });
-  }
-});
-
-// Login route
-router.post("/api/v1/login", (req, res, next) => {
-  passport.authenticate("local", (err, user, info) => {
-    if (err) return next(err);
-    if (!user) {
-      Log.create({
-        userId: 0, // 0 can signify unauthenticated/guest attempts
-        action: "LOGIN_ATTEMPT_FAILED",
-        metadata: {
-          ip: req.ip,
-          userAgent: req.headers["user-agent"],
-          status: "failed",
-        },
-      }).catch((err) => console.error("Meta-log write failed:", err));
-      return res.status(401).json({ message: info.message || "Login failed" });
-    }
-
-    req.logIn(user, (err) => {
-      if (err) return next(err);
-
-      // Security Optimization: Exclude password from HTTP response
-      const { password: _, ...safeUser } = user;
-
-      try {
-        Log.create({
-          userId: user.id,
-          action: "USER_LOGIN_SUCCESS",
-          metadata: {
-            ip: req.ip,
-            userAgent: req.headers["user-agent"],
-            status: "success",
-          },
-        });
-      } catch (logError) {
-        console.error("Failed to save authentication meta-log:", logError);
-      }
-
-      return res
-        .status(200)
-        .json({ message: "Login successful", user: safeUser });
-    });
-  })(req, res, next);
-});
-
-// Logout route
-router.post("/api/v1/logout", (req, res, next) => {
-  req.logout((err) => {
-    if (err) return next(err);
-    req.session.destroy((err) => {
-      if (err) return next(err);
-      res.clearCookie("connect.sid", { path: "/" });
-      return res.status(200).json({ message: "Logout successful" });
-    });
-  });
-});
-
-router.get("/api/v1/profile", ensureAuthenticated, (req, res) => {
-  // Security Optimization: Exclude password from HTTP response
-  const { password: _, ...safeUser } = req.user;
-  res.json({ user: safeUser });
-});
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/posts", postRoutes);
 
 router.get("/api/v1/dashboard", (req, res) => {
   res.json({ message: `Welcome to your space, user` });
 });
-
-app.use(router);
 
 // ==========================================
 // 4. SERVER INITIALIZATION FLOW
