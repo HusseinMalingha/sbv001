@@ -1,11 +1,7 @@
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import bcrypt from "bcrypt";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/index.js";
-
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
-const prisma = new PrismaClient({ adapter });
+import { prisma } from "./db/index.js";
 
 // Configure Passport.js to use the local strategy
 export const initializePassport = () => {
@@ -14,9 +10,8 @@ export const initializePassport = () => {
       { usernameField: "email" },
       async (email, password, done) => {
         try {
-          // Fetch user from the database using Prisma
           const user = await prisma.user.findUnique({
-            where: { email }
+            where: { email },
           });
 
           if (!user) {

@@ -4,25 +4,25 @@ import { prisma } from "../db/index.js";
 import passport from "passport";
 import { Log } from "../models/Logs.js";
 import { ensureAuthenticated } from "../middleware/auth.js";
-import { initializePassport } from "../passportConfig.js";
+import {
+  sendErrorResponse,
+  sendSuccessResponse,
+  sendUnauthorizedResponse,
+} from "../utils/responseHandler.js";
 
 const router = express.Router();
 
 // Register route
-router.post("/register", async (req, res) => {
+router.post("/register", async (req, res, next) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Email and password are required" });
+      return sendErrorResponse(res, "Email and password are required", 400, "VALIDATION_ERROR");
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-      return res
-        .status(400)
-        .json({ message: "User with this email already exists" });
+      return sendErrorResponse(res, "User with this email already exists", 400, "VALIDATION_ERROR");
     }
 
     const saltRounds = 10;
@@ -35,12 +35,9 @@ router.post("/register", async (req, res) => {
     // Security Optimization: Exclude password from HTTP response
     const { password: _, ...safeUser } = newUser;
 
-    return res
-      .status(201)
-      .json({ message: "User registered successfully", user: safeUser });
+    return sendSuccessResponse(res, safeUser, "User registered successfully", 201);
   } catch (error) {
-    console.error("❌ Registration error:", error);
-    return res.status(500).json({ message: "Internal server error" });
+    next(error);
   }
 });
 
@@ -50,7 +47,7 @@ router.post("/login", (req, res, next) => {
     if (err) return next(err);
     if (!user) {
       Log.create({
-        userId: 0, // 0 can signify unauthenticated/guest attempts
+        userId: 0,
         action: "LOGIN_ATTEMPT_FAILED",
         metadata: {
           ip: req.ip,
@@ -58,7 +55,7 @@ router.post("/login", (req, res, next) => {
           status: "failed",
         },
       }).catch((err) => console.error("Meta-log write failed:", err));
-      return res.status(401).json({ message: info.message || "Login failed" });
+      return sendUnauthorizedResponse(res, info.message || "Login failed");
     }
 
     req.logIn(user, (err) => {
@@ -81,9 +78,7 @@ router.post("/login", (req, res, next) => {
         console.error("Failed to save authentication meta-log:", logError);
       }
 
-      return res
-        .status(200)
-        .json({ message: "Login successful", user: safeUser });
+      return sendSuccessResponse(res, safeUser, "Login successful");
     });
   })(req, res, next);
 });
@@ -95,16 +90,15 @@ router.post("/logout", (req, res, next) => {
     req.session.destroy((err) => {
       if (err) return next(err);
       res.clearCookie("connect.sid", { path: "/" });
-      return res.status(200).json({ message: "Logout successful" });
+      return sendSuccessResponse(res, null, "Logout successful");
     });
   });
 });
 
 // Profile route (protected)
 router.get("/profile", ensureAuthenticated, (req, res) => {
-  // Security Optimization: Exclude password from HTTP response
   const { password: _, ...safeUser } = req.user;
-  res.json({ user: safeUser });
+  return sendSuccessResponse(res, safeUser, "Profile retrieved successfully");
 });
 
 export default router;

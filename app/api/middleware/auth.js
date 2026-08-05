@@ -1,8 +1,8 @@
-export const ensureAuthenticated = (req, res, next) =>{
+import { sendUnauthorizedResponse } from "../utils/responseHandler.js";
+
+export const ensureAuthenticated = (req, res, next) => {
   if (req.isAuthenticated()) {
     return next();
   }
-  return res
-    .status(401)
-    .json({ message: "Unauthorized. Please log in first." });
-}
+  return sendUnauthorizedResponse(res, "Unauthorized. Please log in first.");
+};
