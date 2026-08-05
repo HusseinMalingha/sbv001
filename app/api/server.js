@@ -12,6 +12,7 @@ import { initializePassport } from "./passportConfig.js";
 import { Log } from "./models/Logs.js";
 
 import { ensureAuthenticated } from "./middleware/auth.js";
+import { logger } from "./utils/logger.js";
 import authRoutes from "./routes/authRoutes.js";
 import postRoutes from "./routes/postRoutes.js";
 
@@ -90,9 +91,11 @@ async function startServer() {
     console.log("🐘 Connected to PostgreSQL via Prisma");
 
     app.listen(PORT, () => {
-      console.log(
-        `⚡ Server running in ${IS_PRODUCTION ? "production" : "development"} mode at http://localhost:${PORT}`,
-      );
+      if (IS_PRODUCTION) {
+        logger.info(`⚡ Server running on port ${PORT}`);
+      } else {
+        logger.info(`⚡ Server running in development mode at http://localhost:${PORT}`);
+      }
     });
   } catch (error) {
     console.error("❌ Critical system startup failure:", error);
