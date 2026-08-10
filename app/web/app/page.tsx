@@ -7,7 +7,7 @@ export default async function Page() {
   const cookieHeader = requestHeaders.get("cookie");
 
   // explicitly forward the cookie string server
-  const res = await fetch("https://sbv001.onrender.com/api/v1/dashboard", {
+  const res = await fetch("https://sbv001.onrender.com/api/v1/posts", {
     headers: {
       cookie: cookieHeader || "",
     },
@@ -17,9 +17,9 @@ export default async function Page() {
   const data = await res.json();
 
   // protect route directly on the server
-  if (!data.authenticated) {
-    redirect("/login");
-  }
+  // if (!data.authenticated) {
+  //   redirect("/login");
+  // }
 
   return (
     <main>
