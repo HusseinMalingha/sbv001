@@ -42,7 +42,7 @@ export const initializePassport = () => {
     try {
       const user = await prisma.user.findUnique({
         where: { id: Number(id) },
-        select: { id: true, email: true, createdAt: true }, // Select only necessary fields
+        select: { id: true, email: true, role: true, createdAt: true },
       });
       done(null, user);
     } catch (err) {

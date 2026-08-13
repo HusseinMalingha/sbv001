@@ -7,7 +7,7 @@ export default async function Page() {
   const cookieHeader = requestHeaders.get("cookie");
 
   // explicitly forward the cookie string server
-  const res = await fetch("https://sbv001.onrender.com/api/v1/posts", {
+  const res = await fetch("https://sbv001.onrender.com/api/v1/posts" || "localhost:3000/api/v1/posts", {
     headers: {
       cookie: cookieHeader || "",
     },
@@ -23,7 +23,22 @@ export default async function Page() {
 
   return (
     <main>
-      <h1>{data.message}</h1>
+      <header className="w-full border-b border-slate-200 bg-white py-4 shadow-sm">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.35em] text-slate-500">Est 1886</p>
+            <h1 className="text-2xl font-black tracking-tight">The Sporting News</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+            <span className="px-3 py-2">Fantasy</span>
+            <span className="px-3 py-2">Betting</span>
+            <span className="px-3 py-2">US (EN)</span>
+          </div>
+        </div>
+      </header>
+      <main className="px-4 py-6">
+        <h1>{data.message}</h1>
+      </main>
     </main>
   );
 }

@@ -46,6 +46,24 @@ app.use(passport.session());
 app.use("/api/v1/auth", authLimiter);
 app.use("/api/v1", apiLimiter);
 
+app.get("/api", (req, res) => {
+  res.json({
+    success: true,
+    message: "Sports Blaze API",
+    version: "v1",
+    base: "/api/v1",
+    routes: ["/auth", "/posts", "/dashboard", "/status"],
+  });
+});
+
+app.get("/api/v1", (req, res) => {
+  res.json({
+    success: true,
+    message: "Sports Blaze API v1",
+    routes: ["/auth", "/posts", "/dashboard", "/status"],
+  });
+});
+
 app.use("/api/v1", routes);
 
 app.use(notFoundHandler);
